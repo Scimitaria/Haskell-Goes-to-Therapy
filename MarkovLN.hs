@@ -96,5 +96,4 @@ main = do
 
     generation <- generateResponseLn key model out_size
     putStrLn $ "Markov:\n" ++ generation
-    shrinkResponse <- readProcess "sbcl" ["--script", "shrink.lisp", generation] ""
-    return ()
+    --shrinkResponse <- readProcess "sbcl" ["--script", "shrink.lisp", generation] ""

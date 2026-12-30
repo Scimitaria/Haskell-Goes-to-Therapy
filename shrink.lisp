@@ -142,10 +142,11 @@
     (MAPCAR (FUNCTION you-me) lst)
 )
 ; Shrink
+(DEFPARAMETER punt-count 0)
 (DEFUN shrink (chat-output)
     "Simulation of a Rogerian psychiatrist"
     (WITH-OUTPUT-TO-STRING (*STANDARD-OUTPUT*) ; Capture output
-    (LET ((word-count 0) (punt-count 0) b #| bindings after mapping |# s #| mapped input sentence |#)
+    (LET ((word-count 0) b #| bindings after mapping |# s #| mapped input sentence |#)
         (SETF s (you-me-map chat-output))
         (COND
             ((NULL s)
@@ -177,11 +178,18 @@
     ))
 )
 
-
-(LET* (
-      (chat-output (UIOP:command-line-arguments))
-      (shrink-output (shrink chat-output))
-    )
-    (FORMAT T "SHRINK:~%~v@A" 45 shrink-output)
-    (UIOP:run-program `("./MarkovLN" ,shrink-output) :output *STANDARD-OUTPUT*)
+(DEFUN extract-tokens (output)
+    "Returns the parenthesized word list in OUTPUT as a list of symbols"
+    (LET ((start (POSITION #\( output)) (*READ-EVAL* NIL))
+        (IF start (VALUES (READ-FROM-STRING output T NIL :START start)))
+    ))
+(DEFPARAMETER *markov-output* '())
+(DEFPARAMETER *shrink-output* '())
+(LOOP
+    (SETF *shrink-output* (shrink *markov-output*))
+    (FORMAT T "SHRINK:~%~v@A" 50 *shrink-output*)
+    (SETF *markov-output* (UIOP:run-program `("./MarkovLN" ,*shrink-output*) :output :string))
+    (WRITE-STRING *markov-output*)
+    (SETF *markov-output* (extract-tokens *markov-output*))
+    ; (WRITE-STRING (shrink tokens))
 )
