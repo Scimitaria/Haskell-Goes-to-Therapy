@@ -186,7 +186,7 @@
 )
 (DEFPARAMETER *markov-output* '())
 (DEFPARAMETER *shrink-output* '())
-(LOOP
+(DOTIMES (_ 10)
     (SETF *shrink-output* (shrink *markov-output*))
     (FORMAT T "~v@A~%~v@A" 50 "SHRINK:" 50 *shrink-output*)
     (SLEEP 0.5)
