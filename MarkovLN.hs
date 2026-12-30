@@ -6,41 +6,14 @@ import Data.Maybe
 import Data.List.Split (splitWhen, splitOn)
 import System.IO
 import System.Random
-import System.IO.Unsafe
 import System.Environment
-import System.Console.GetOpt
 import System.Random (randomRIO)
+import System.Process (readProcess)
 
 type Key = [String]
 type Token = String
 type Chain = [(Key, [Token])]
 type Model = (Int,Chain)
-
-data Flag = N String | Size String | Help  deriving (Show, Eq)
-
-options :: [OptDescr Flag]
-options = [ Option ['n'] ["n"]    (ReqArg N    "<num>") "Specifies key size."
-          , Option ['s'] ["size"] (ReqArg Size "<num>") "Specifies output size."
-          , Option ['h'] ["help"] (NoArg Help)          "Print usage information and exit."
-          ]
-
---get key size; 1 by default
-getN :: [Flag] -> Int
-getN [] = 1
-getN (N n:_) = 
-    case readMaybe n of
-        Just n -> n
-        _ -> 1
-getN (_:fs) = getN fs
-
---get output size; random(10,50) by default
-getSize :: [Flag] -> Int
-getSize [] = unsafePerformIO $ getStdRandom (randomR (10,50))
-getSize (Size s:_) = 
-    case readMaybe s of
-        Just s -> s
-        _ -> unsafePerformIO $ getStdRandom (randomR (10,50))
-getSize (_:fs) = getSize fs
 
 --------------------------
 -- Level N Markov Model --
@@ -93,14 +66,14 @@ showChain ((key,value):chain) = do
   putStrLn $ "Key: " ++ (show key) ++ "; Value: " ++ (show value)
   showChain chain
 
---format as sentence
-sentencify ::  String -> String
-sentencify (c:cs) = (toUpper c):(if (last cs) == '.' then cs else cs ++ ".")
- 
+--format as LISP input
+lispify ::  String -> String
+lispify (c:cs) = '(':(toUpper c):(if (last cs) == ')' then cs else cs ++ ")")
+
 --Generates the response
 --keys are n words; value is the list of words following the key sequence
 generateResponseLn :: Key -> Model -> Int -> IO String
-generateResponseLn keys (n,c) i = fmap (sentencify.unwords) (gen keys i [])
+generateResponseLn keys (n,c) i = fmap (lispify.unwords) (gen keys i [])
   where gen :: Key -> Int -> [String] -> IO [String]
         gen keys 0 resp = return ((reverse resp) ++ keys)
         gen keys@(k:ks) i resp = 
@@ -109,24 +82,19 @@ generateResponseLn keys (n,c) i = fmap (sentencify.unwords) (gen keys i [])
             Just vals -> 
               do nt <- randomFrom vals
                  gen (ks ++ [nt]) (i-1) (k:resp)
- 
-testN :: Int -> Int -> IO ()
-testN n len = do
-  text <- readFile "input.txt"
-  let model = buildModel text n
-      keys = map fst $ snd model
-  key <- randomFrom keys
-  generation <- generateResponseLn key model len
-  print generation
 
 
 main :: IO()
 main = do
     args <- getArgs
-    let (flags, inputs, errors) = getOpt Permute options args
-    if (Help `elem` flags) || (not $ null errors)
-    then putStrLn $ usageInfo "Markov-Chat [options] [filename]." options
-    else do
-        let n = getN flags
-            size = getSize flags
-        else testN n size          
+    text <- readFile "input.txt"
+    out_size <- getStdRandom (randomR (10,50))
+    let in_size = length args
+        model = buildModel text in_size
+        keys = map fst $ snd model
+    key <- randomFrom keys
+
+    generation <- generateResponseLn key model out_size
+    putStrLn $ "Markov:\n" ++ generation
+    shrinkResponse <- readProcess "sbcl" ["--script", "shrink.lisp", generation] ""
+    return ()

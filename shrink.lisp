@@ -1,3 +1,5 @@
+(REQUIRE :asdf)
+
 ; Pattern matching
 (DEFUN 1st-pattern-op  (p) (CAAR p))  ; Returns *,?, or predicate from first pattern construct of p
 (DEFUN 1st-pattern-var (p) (CADAR p)) ; Returns var predicate from first pattern construct of p
@@ -140,35 +142,46 @@
     (MAPCAR (FUNCTION you-me) lst)
 )
 ; Shrink
-(DEFUN shrink ()
+(DEFUN shrink (chat-output)
     "Simulation of a Rogerian psychiatrist"
+    (WITH-OUTPUT-TO-STRING (*STANDARD-OUTPUT*) ; Capture output
     (LET ((word-count 0) (punt-count 0) b #| bindings after mapping |# s #| mapped input sentence |#)
-        (WRITE-LINE "WELCOME TO MY SOFA!")
-        (WRITE-LINE "PLEASE ENCLOSE YOUR INPUT IN PARENTHESES.")
-        (LOOP (SETF s (you-me-map (READ)))
-            (COND
-                ((OR (match6 '(bye) s) (match6 '(goodbye) s) (match6 '(farewell) s)) (WRITE-LINE "GOODBYE.") (RETURN))
-                ((SETF b (match6 '(you are (* x)) s))
-                 (INCF word-count)
-                 (print-s (APPEND '(please tell me) (LIST (wword word-count)) (val 'x b))) ; that last extracts *
-                )
-                ((SETF b (match6 '(you have (* x)) s)) (print-q (APPEND '(how long have you had) (val 'x b))))
-                ((match6 '(you feel (* x)) s) (WRITE-LINE "I SOMETIMES FEEL THE SAME WAY."))
-                ((match6 '(because  (* x)) s) (WRITE-LINE "IS THAT REALLY THE REASON?"))
-                ((match6 NIL s) (WRITE-LINE "PLEASE SAY SOMETHING!"))
-                ((SETF b (match6 '(yes          (* x)) s)) (print-q (APPEND '(how can you be so sure) (val 'x b))))
-                ((SETF b (match6 '(me are       (* x)) s)) (print-s '(oh yeah i am) (val 'x b)))
-                ((SETF b (match6 '((verbp v)    (* x)) s)) (print-q (APPEND '(why do you want me to) (LIST (val 'v b) (val 'x b)))))
-                ((SETF b (match6 '((wpred w)    (* x)) s)) (print-s (APPEND '(you tell me) (LIST (val 'w b) (val 'x b)))))
-                ((match6 '(do me think          (* x)) s)  (WRITE-LINE "I THINK YOU SHOULD ANSWER THAT YOURSELF."))
-                ((SETF b (match6 '((dpred w) me (* x)) s)) (print-s (APPEND '(perhaps i) (LIST (val 'w b) (val 'x b)))))
-                ((MEMBER 'dream s) (WRITE-LINE "FOR DREAM ANALYSIS SEE FREUD."))
-                ((MEMBER 'love  s) (WRITE-LINE "ALL IS FAIR IN LOVE AND WAR."))
-                ((MEMBER 'no    s) (WRITE-LINE "DON'T BE SO NEGATIVE."))
-                ((MEMBER 'maybe s) (WRITE-LINE "BE MORE DECISIVE!"))
-                ((MEMBER 'you   s) (print-s s))
-                (T (INCF punt-count) (print-s (punt punt-count)))
+        (SETF s (you-me-map chat-output))
+        (COND
+            ((NULL s)
+                (WRITE-LINE "WELCOME TO MY SOFA!")
+                (WRITE-LINE "PLEASE ENCLOSE YOUR INPUT IN PARENTHESES.")
             )
+            ((OR (match6 '(bye) s) (match6 '(goodbye) s) (match6 '(farewell) s)) (WRITE-LINE "GOODBYE.") (UIOP:quit))
+            ((SETF b (match6 '(you are (* x)) s))
+             (INCF word-count)
+             (print-s (APPEND '(please tell me) (LIST (wword word-count)) (val 'x b))) ; that last extracts *
+            )
+            ((SETF b (match6 '(you have (* x)) s)) (print-q (APPEND '(how long have you had) (val 'x b))))
+            ((match6 '(you feel (* x)) s) (WRITE-LINE "I SOMETIMES FEEL THE SAME WAY."))
+            ((match6 '(because  (* x)) s) (WRITE-LINE "IS THAT REALLY THE REASON?"))
+            ((match6 NIL s) (WRITE-LINE "PLEASE SAY SOMETHING!"))
+            ((SETF b (match6 '(yes          (* x)) s)) (print-q (APPEND '(how can you be so sure) (val 'x b))))
+            ((SETF b (match6 '(me are       (* x)) s)) (print-s '(oh yeah i am) (val 'x b)))
+            ((SETF b (match6 '((verbp v)    (* x)) s)) (print-q (APPEND '(why do you want me to) (LIST (val 'v b) (val 'x b)))))
+            ((SETF b (match6 '((wpred w)    (* x)) s)) (print-s (APPEND '(you tell me) (LIST (val 'w b) (val 'x b)))))
+            ((match6 '(do me think          (* x)) s)  (WRITE-LINE "I THINK YOU SHOULD ANSWER THAT YOURSELF."))
+            ((SETF b (match6 '((dpred w) me (* x)) s)) (print-s (APPEND '(perhaps i) (LIST (val 'w b) (val 'x b)))))
+            ((MEMBER 'dream s) (WRITE-LINE "FOR DREAM ANALYSIS SEE FREUD."))
+            ((MEMBER 'love  s) (WRITE-LINE "ALL IS FAIR IN LOVE AND WAR."))
+            ((MEMBER 'no    s) (WRITE-LINE "DON'T BE SO NEGATIVE."))
+            ((MEMBER 'maybe s) (WRITE-LINE "BE MORE DECISIVE!"))
+            ((MEMBER 'you   s) (print-s s))
+            (T (INCF punt-count) (print-s (punt punt-count)))
         )
+    ))
+)
+
+
+(LET* (
+      (chat-output (UIOP:command-line-arguments))
+      (shrink-output (shrink chat-output))
     )
+    (FORMAT T "SHRINK:~%~v@A" 45 shrink-output)
+    (UIOP:run-program `("./MarkovLN" ,shrink-output) :output *STANDARD-OUTPUT*)
 )
