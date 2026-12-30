@@ -180,16 +180,18 @@
 
 (DEFUN extract-tokens (output)
     "Returns the parenthesized word list in OUTPUT as a list of symbols"
-    (LET ((start (POSITION #\( output)) (*READ-EVAL* NIL))
+    (LET ((start (POSITION (CHARACTER "(") output)) (*READ-EVAL* NIL))
         (IF start (VALUES (READ-FROM-STRING output T NIL :START start)))
-    ))
+    )
+)
 (DEFPARAMETER *markov-output* '())
 (DEFPARAMETER *shrink-output* '())
 (LOOP
     (SETF *shrink-output* (shrink *markov-output*))
-    (FORMAT T "SHRINK:~%~v@A" 50 *shrink-output*)
+    (FORMAT T "~v@A~%~v@A" 50 "SHRINK:" 50 *shrink-output*)
+    (SLEEP 0.5)
     (SETF *markov-output* (UIOP:run-program `("./MarkovLN" ,*shrink-output*) :output :string))
     (WRITE-STRING *markov-output*)
     (SETF *markov-output* (extract-tokens *markov-output*))
-    ; (WRITE-STRING (shrink tokens))
+    (SLEEP 0.5)
 )
