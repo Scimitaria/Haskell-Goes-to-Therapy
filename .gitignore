@@ -1,6 +1,5 @@
 .DS_Store
-shrink
-chat
+MarkovLN
 
 dist
 dist-*

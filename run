@@ -1,0 +1,7 @@
+#!/bin/sh
+set -euo pipefail
+
+ghc MarkovLN.hs > /dev/null 2>&1
+sbcl --script shrink.lisp
+
+rm -f *.hi *.o
